@@ -108,7 +108,7 @@ chr1	    56,719,767	    Tandem duplication
 chr2	    60,558,713	    Deletion
 chr2	    240,037,850	    Tandem duplication
 
-## Comparison
+## IGV Comparison
 both DELLY and MANTA was run on the same tumor-normal pair and GRCh38 reference genome. they use related types of sequencing evidence but differ in how they discover, represent and filter structural variants. 
 
 the candidates that are of priority for further analysis are:
@@ -116,3 +116,74 @@ Location	                        DELLY	        Manta	    Interpretation
 chr1:25,283,643 / 25,283,660	    INV, PASS	    BND, PASS	Breakpoints 17 bp apart
 chr12:16,754,820	                BND, LowQual	BND, PASS	Identical breakpoint position
 chr19:4,512,571	                    BND, LowQual	BND, PASS	Identical breakpoint position
+
+## WALLY comparision
+Wally v0.9.2 was used to visualize the sequencing alignments surrounding six breakpoints associated with three candidate structural rearrangements identified by DELLY and Manta. Tumor and matched normal samples were visualized simultaneously, including paired-end reads, supplementary alignments and clipped reads, using a minimum mapping quality of 20.
+
+The chromosome 1 rearrangement showed the clearest visual differences between the tumor and normal samples. Clusters of coloured alignments were observed in the tumor at both predicted breakpoint regions, without comparable clusters in the normal sample. This pattern is consistent with a potential somatic rearrangement.
+
+The candidate interchromosomal rearrangements between chromosomes 3 and 19 and chromosomes 8 and 12 showed less readily interpretable alignment patterns and require further investigation.
+
+Visual inspection alone does not confirm the predicted structural variants. Quantitative assessment of discordant read pairs, split-read support and breakpoint orientation is required.
+
+the candidates that are of priority for further analysis are:
+Location	                        DELLY	        Manta	    Interpretation                  
+1. chr1:25,283,643 / 25,283,660	    INV, PASS	    BND, PASS	Breakpoints 17 bp apart         
+2. chr12:16,754,820	                BND, LowQual	BND, PASS	Identical breakpoint position   
+3. chr19:4,512,571	                    BND, LowQual	BND, PASS	Identical breakpoint position
+
+### Quantitative assessment of structural variant support
+Paired-read (PR) and split-read (SR) support was extracted from the Manta PASS-filtered VCF using BCFtools. Reciprocal breakend records were grouped to avoid double-counting rearrangement junctions.
+
+The chromosome 1 rearrangement had the highest somatic score (49), with seven alternative-supporting read pairs in the tumor and none in the matched normal sample. Split-read support was not reported. This candidate was particularly interesting due to nearby breakpoint agreement between DELLY and Manta and the differences observed in the Wally visualizations.
+
+The chr3–chr19 and chr8–chr12 rearrangements had somatic scores of 44 and 40, respectively. Both candidates were supported by discordant read pairs and split reads in the tumor, with no alternative read support reported in the normal sample.
+
+However, alternative split-read support was also observed in the normal sample for some other PASS-filtered variants, particularly the chromosome 2 deletion. This highlights the importance of additional variant prioritization beyond automated quality filtering.
+
+The three selected rearrangements were therefore prioritized for further investigation of their genomic locations and potential biological significance.
+
+### Cross-caller comparison of structural variants
+
+Complete breakpoint coordinates, connection orientations, filtering status and sample-specific read support were extracted from the DELLY somatic BCF and compared with the Manta PASS-filtered VCF.
+
+Three concordant rearrangement junctions were identified:
+
+- **Chromosome 1 inversion-like rearrangement:** Both callers identified compatible breakpoint connections, with coordinate differences of 17 bp and 71 bp. DELLY and Manta reported eight and seven alternative-supporting read pairs, respectively, in the tumor sample. Neither caller reported alternative paired-read support in the normal sample. Both variants passed their respective quality filters.
+
+- **chr3–chr19 rearrangement:** Identical breakpoint coordinates were identified by both callers. Both reported three alternative-supporting read pairs and five alternative-supporting split/junction reads in the tumor, with no alternative support in the normal sample.
+
+- **chr8–chr12 rearrangement:** Identical breakpoint coordinates were identified by both callers. Both reported four alternative-supporting read pairs and five alternative-supporting split/junction reads in the tumor, with no alternative support in the normal sample.
+
+Interestingly, the two interchromosomal rearrangements passed Manta's somatic filtering but were classified as LowQual and assigned reference genotypes by DELLY, despite concordant breakpoint coordinates and alternative read-support counts. This illustrates differences in variant genotyping and filtering between structural variant callers.
+
+The chromosome 1 rearrangement was prioritized as the strongest cross-caller candidate, while the two interchromosomal rearrangements were retained for further biological investigation.
+
+Cross-caller concordance increases confidence in the predicted rearrangement junctions but does not constitute independent experimental validation, as both tools analyzed the same sequencing data.
+
+### Structural variant gene annotation
+Structural variants identified by DELLY and Manta were annotated using GENCODE v33 (GRCh38, Ensembl 99). Gene coordinates were extracted from the GTF annotation file and converted to BED format. BEDTools was used to identify overlaps between predicted structural variant breakpoints, genomic intervals and annotated genes.
+
+Breakpoint and interval annotations were performed separately to distinguish potential direct gene disruption from genes located within rearranged genomic regions.
+
+The concordant chromosome 1 inversion-like rearrangement overlapped the protein-coding genes RSRP1, RHD and RHCE at its predicted breakpoints. TMEM50A was additionally identified within the DELLY inversion interval.
+
+The concordant chromosome 3–19 rearrangement overlapped PLIN4, whereas the chromosome 8–12 rearrangement overlapped the long non-coding RNA AC007529.2.
+
+Additional potentially interesting variants included a chromosome 1 deletion overlapping WNT9A and a chromosome 9 inversion containing several genes associated with cellular signalling, gene regulation and genome stability, including NTRK2, HNRNPK and RMI1.
+
+These findings provide candidates for further biological investigation. However, gene overlap alone does not establish functional disruption, altered expression, pathogenicity or a causal role in cancer.
+
+### Additional cross-caller comparison following gene annotation
+Following gene annotation, the unfiltered Manta somatic structural variant output was examined for two additional biologically interesting DELLY calls.
+
+A 95.6 kb deletion on chromosome 1 encompassing the entire WNT9A gene was detected by both callers, with breakpoint coordinates differing by only 2 bp at the second breakpoint. Both callers reported two supporting read pairs and five supporting split or junction reads in the tumor, with no corresponding alternate read support in the matched normal. However, Manta classified the variant as MaxDepth, and DELLY assigned a reference tumor genotype despite the supporting reads. Consequently, the deletion remains a candidate requiring further investigation.
+
+A second concordant rearrangement was identified on chromosome 9, spanning approximately 1.95 Mb. DELLY classified this rearrangement as an inversion, whereas Manta represented it as reciprocal breakends. The predicted breakpoints differed by 25 and 62 bp, respectively. The interval contained several biologically interesting genes, including NTRK2, HNRNPK and RMI1, while one breakpoint overlapped KIF27. Manta classified the rearrangement as MinSomaticScore.
+
+In total, five concordant rearrangements were identified through manual comparison, including variants that failed filtering in one caller. Only one rearrangement passed filtering in both callers. These results highlight the importance of examining caller-specific filtering criteria rather than relying exclusively on PASS variants when comparing structural variant detection tools.
+## step 3: copy number analysis
+**purity**: the proportion of cancer cells ina. tumor sampke compared to non-cancerous cell in the tumor environment
+**poidy**: ht enumber of complete sets of chromsomes in a cell or organism
+
+## 05_facets.sh
